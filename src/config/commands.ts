@@ -117,6 +117,16 @@ export async function commonAddSnippet(allLanguages: any[], snippetsProvider: Sn
 	}
 }
 
+// let final user pick one of the global snippets, workspace snippets are included if available
+async function requestSnippetFromAllViews(snippetService: SnippetService, wsSnippetService: SnippetService,
+		workspaceSnippetsAvailable: boolean): Promise<Snippet | undefined> {
+	let allSnippets = snippetService.getAllSnippets();
+	if (workspaceSnippetsAvailable) {
+		allSnippets = allSnippets.concat(wsSnippetService.getAllSnippets());
+	}
+	return UIUtility.requestSnippetFromUser(allSnippets);
+}
+
 export async function openSnippet(snippet: Snippet | undefined, snippetService: SnippetService, wsSnippetService: SnippetService,
 		workspaceSnippetsAvailable: boolean, actionButtonsEnabled?: boolean, fromActionButton?: boolean) {
 	const editor = vscode.window.activeTextEditor;
@@ -127,17 +137,12 @@ export async function openSnippet(snippet: Snippet | undefined, snippetService: 
 	// snippet is defined when the command is triggered from the tree (row click),
 	// undefined when triggered from the command palette (user picks it below)
 	const triggeredFromTreeView = snippet !== undefined;
-	// if command is not triggered from treeView, a snippet must be selected by final user
-	if (!snippet) {
-		let allSnippets = snippetService.getAllSnippets();
-		if (workspaceSnippetsAvailable) {
-			allSnippets = allSnippets.concat(wsSnippetService.getAllSnippets());
-		}
-		snippet = await UIUtility.requestSnippetFromUser(allSnippets);
 	// skip if command is triggered from treeview and not from action buttons when action buttons are enabled
-	} else if (snippet && actionButtonsEnabled) {
+	if (snippet && actionButtonsEnabled) {
 		return;
 	}
+	// if command is not triggered from treeView, a snippet must be selected by final user
+	snippet = snippet ?? await requestSnippetFromAllViews(snippetService, wsSnippetService, workspaceSnippetsAvailable);
 	if (!snippet || !snippet.value) {
 		return;
 	}
@@ -181,13 +186,7 @@ export async function openSnippetInTerminal(snippet: Snippet | undefined, snippe
 		return;
 	}
 	// if command is not triggered from treeView, a snippet must be selected by final user
-	if (!snippet) {
-		let allSnippets = snippetService.getAllSnippets();
-		if (workspaceSnippetsAvailable) {
-			allSnippets = allSnippets.concat(wsSnippetService.getAllSnippets());
-		}
-		snippet = await UIUtility.requestSnippetFromUser(allSnippets);
-	}
+	snippet = snippet ?? await requestSnippetFromAllViews(snippetService, wsSnippetService, workspaceSnippetsAvailable);
 	if (!snippet || !snippet.value) {
 		return;
 	}
@@ -455,13 +454,7 @@ export async function fixSnippets(snippetsProvider: SnippetsProvider) {
 
 export async function askGithubCopilot(snippet: Snippet | undefined, snippetService: SnippetService, wsSnippetService: SnippetService, workspaceSnippetsAvailable: boolean) {
 	// if command is not triggered from treeView, a snippet must be selected by final user
-	if (!snippet) {
-		let allSnippets = snippetService.getAllSnippets();
-		if (workspaceSnippetsAvailable) {
-			allSnippets = allSnippets.concat(wsSnippetService.getAllSnippets());
-		}
-		snippet = await UIUtility.requestSnippetFromUser(allSnippets);
-	}
+	snippet = snippet ?? await requestSnippetFromAllViews(snippetService, wsSnippetService, workspaceSnippetsAvailable);
 	if (!snippet || !snippet.value) {
 		return;
 	}
@@ -474,13 +467,7 @@ export async function askGithubCopilot(snippet: Snippet | undefined, snippetServ
 
 export async function addToChat(snippet: Snippet | undefined, snippetService: SnippetService, wsSnippetService: SnippetService, workspaceSnippetsAvailable: boolean, chatCommand: string) {
 	// if command is not triggered from treeView, a snippet must be selected by final user
-	if (!snippet) {
-		let allSnippets = snippetService.getAllSnippets();
-		if (workspaceSnippetsAvailable) {
-			allSnippets = allSnippets.concat(wsSnippetService.getAllSnippets());
-		}
-		snippet = await UIUtility.requestSnippetFromUser(allSnippets);
-	}
+	snippet = snippet ?? await requestSnippetFromAllViews(snippetService, wsSnippetService, workspaceSnippetsAvailable);
 	if (!snippet || !snippet.value) {
 		return;
 	}
@@ -499,13 +486,7 @@ export async function addToChat(snippet: Snippet | undefined, snippetService: Sn
 
 export async function addAsCodeSnippetToChat(snippet: Snippet | undefined, snippetService: SnippetService, wsSnippetService: SnippetService, workspaceSnippetsAvailable: boolean, chatCommand: string) {
 	// if command is not triggered from treeView, a snippet must be selected by final user
-	if (!snippet) {
-		let allSnippets = snippetService.getAllSnippets();
-		if (workspaceSnippetsAvailable) {
-			allSnippets = allSnippets.concat(wsSnippetService.getAllSnippets());
-		}
-		snippet = await UIUtility.requestSnippetFromUser(allSnippets);
-	}
+	snippet = snippet ?? await requestSnippetFromAllViews(snippetService, wsSnippetService, workspaceSnippetsAvailable);
 	if (!snippet || !snippet.value) {
 		return;
 	}
