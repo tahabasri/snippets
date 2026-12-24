@@ -173,4 +173,36 @@ suite('AI Integration Commands Tests', () => {
     // Restore the original method
     requestSnippetStub.restore();
   });
+
+  test('askGithubCopilot should offer global and workspace snippets when no snippet is provided', async () => {
+    // Arrange
+    wsSnippetService.addSnippet({
+      id: 3,
+      parentId: 1,
+      label: 'Workspace Snippet',
+      value: 'console.log("workspace");',
+      children: []
+    });
+    const requestSnippetStub = sandbox.stub(UIUtility, 'requestSnippetFromUser').resolves(undefined);
+
+    // Act
+    await commands.askGithubCopilot(undefined, snippetService, wsSnippetService, true);
+
+    // Assert
+    const offeredLabels = requestSnippetStub.firstCall.args[0].map(s => s.label);
+    assert.deepStrictEqual(offeredLabels, ['Test Snippet', 'Workspace Snippet']);
+  });
+
+  test('askGithubCopilot should not request a snippet when one is provided', async () => {
+    // Arrange
+    const providedSnippet = snippetService.getAllSnippets()[0];
+    const requestSnippetStub = sandbox.stub(UIUtility, 'requestSnippetFromUser');
+
+    // Act
+    await commands.askGithubCopilot(providedSnippet, snippetService, wsSnippetService, false);
+
+    // Assert
+    assert.ok(requestSnippetStub.notCalled);
+    assert.ok(executeCommandStub.calledWith('workbench.action.chat.open', providedSnippet.value));
+  });
 });
